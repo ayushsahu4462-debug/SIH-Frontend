@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Crop Advisor — Prototype</title>
+  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="AI-Based Crop Recommendation — Farmer friendly prototype" />
+  <style>
+    /* Simple modern CSS — responsive */
+    :root{
+      --bg:#0f1724; /* deep slate */
+      --card:#0b1220;
+      --muted:#9aa6b2;
+      --accent:#10b981; /* green */
+      --accent-2:#06b6d4;
+      --glass: rgba(255,255,255,0.04);
+      --radius:14px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background: linear-gradient(180deg,#071427 0%, #052333 100%);
+      color:#e6eef3;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      min-height:100vh;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:28px;
+    }
+
+    .container{
+      width:100%;
+      max-width:1100px;
+      display:grid;
+      grid-template-columns: 1fr 420px;
+      gap:20px;
+      align-items:start;
+    }
+
+    /* Mobile stack */
+    @media (max-width:980px){
+      .container{ grid-template-columns:1fr; padding-bottom:60px; }
+    }
+
+    header{
+      grid-column:1/-1;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:6px;
+    }
+    .brand{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .logo{
+      width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      display:flex;align-items:center;justify-content:center;font-weight:700;color:#012018;font-size:18px;box-shadow:0 6px 18px rgba(2,6,23,0.6);
+    }
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow: 0 6px 24px rgba(2,6,23,0.6);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+
+    /* Left column (main) */
+    .main{
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+    }
+
+    .form-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+    @media (max-width:600px){ .form-grid{ grid-template-columns:1fr } }
+
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    input[type="text"], select, input[type="number"], textarea{
+      width:100%;
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.04);
+      background:var(--card);
+      color:inherit;
+      font-size:14px;
+    }
+    .small{font-size:12px;color:var(--muted);margin-top:6px}
+
+    .btn{
+      display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600;
+    }
+    .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#012018;}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    /* Right column (sidebar) */
+    .sidebar{
+      position:sticky; top:28px;
+      display:flex;flex-direction:column;gap:14px;
+    }
+
+    .upload-box{
+      border:1px dashed rgba(255,255,255,0.06);
+      padding:14px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+      text-align:center;
+    }
+    .preview{width:100%;height:180px;border-radius:10px;object-fit:cover;background:#071827;display:block}
+
+    .rec-card{
+      display:flex;flex-direction:column;gap:8px;
+    }
+    .rec-row{display:flex;justify-content:space-between;align-items:center}
+    .pill{background:var(--glass);padding:6px 10px;border-radius:999px;font-size:13px;color:var(--muted);}
+
+    footer{grid-column:1/-1;margin-top:6px;color:var(--muted);font-size:13px;text-align:center}
+
+    .lang-toggle{display:flex;gap:8px;align-items:center}
+    .offline-badge{background:#b91c1c;color:white;padding:6px 8px;border-radius:10px;font-weight:600;font-size:13px}
+    .status{font-size:13px;color:var(--muted)}
+    .loader{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,0.08);border-top-color:var(--accent); animation:spin 1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .muted-small{font-size:12px;color:var(--muted)}
+    .note{background:linear-gradient(90deg, rgba(16,185,129,0.08), rgba(6,182,212,0.06)); padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden>AI</div>
+        <div>
+          <h1>AI Crop Advisor</h1>
+          <p class="lead">Smart crop recommendations • Hindi / English • Image-based disease detection</p>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="lang-toggle card" style="padding:8px;border-radius:12px;display:flex;gap:8px;align-items:center">
+          <button class="btn btn-ghost" id="lang-en" aria-pressed="false">English</button>
+          <button class="btn btn-ghost" id="lang-hi" aria-pressed="true">हिन्दी</button>
+        </div>
+        <div id="connectivity" aria-live="polite">
+          <span class="pill" id="conn-status">ऑफ़लाइन</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- LEFT: Main form -->
+    <section class="main">
+      <div class="card">
+        <h2 style="margin:0 0 8px 0">किसानी जानकारी दर्ज करें</h2>
+        <p class="muted-small">खेती का क्षेत्र, मिट्टी का pH, पिछले फ़सल, और फोटो डालें — फिर सुझाव प्राप्त करें।</p>
+
+        <div style="height:12px"></div>
+        <div class="form-grid">
+          <div>
+            <label for="farm-name">खेत / फार्म का नाम</label>
+            <input id="farm-name" type="text" placeholder="उदा: गाँव का खेत #2" />
+          </div>
+
+          <div>
+            <label for="area">क्षेत्र (हेक्टेयर)</label>
+            <input id="area" type="number" step="0.01" placeholder="उदा: 0.5" />
+          </div>
+
+          <div>
+            <label for="soil-ph">मिट्टी pH (यदि पता हो)</label>
+            <input id="soil-ph" type="number" step="0.1" placeholder="उदा: 6.5" />
+            <div class="small">अगर न पता हो तो खाली छोड़ें</div>
+          </div>
+
+          <div>
+            <label for="soil-type">मिट्टी प्रकार</label>
+            <select id="soil-type" aria-label="soil type">
+              <option value="loam">लोम (Loam)</option>
+              <option value="clay">मिट्टी (Clay)</option>
+              <option value="sandy">रेतली (Sandy)</option>
+              <option value="silt">इलायची (Silt)</option>
+            </select>
+          </div>
+
+          <div style="grid-column:1/-1">
+            <label for="history">पिछली फसलें (पिछले 2 साल)</label>
+            <input id="history" type="text" placeholder="उदा: गेहूं, मूंगफली" />
+            <div class="small">कॉमा से अलग करें</div>
+          </div>
+
+          <div style="grid-column:1/-1">
+            <label for="notes">अन्य नोट्स / बाज़ार की जानकारी</label>
+            <textarea id="notes" rows="3" placeholder="मंडी कीमत, बीज उपलब्धता, इत्यादि"></textarea>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="get-reco">
+            <!-- svg icon -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M4 12h16M12 4l8 8-8 8" stroke="#012018" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            सुझाव प्राप्त करें
+          </button>
+          <button class="btn btn-ghost" id="clear-form">फ़ॉर्म साफ़ करें</button>
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+            <div class="muted-small">आवाज़ इनपुट</div>
+            <button class="btn btn-ghost" id="voice-btn">🎙️ बोलें</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="recommendation" class="card" aria-live="polite" style="display:none">
+        <h3 style="margin:0">सुझाव</h3>
+        <div class="muted-small" style="margin-top:6px">यह सुझाव डेमो मोड में है — backend से जोड़ने पर वास्तविक डेटा दिखेगा।</div>
+
+        <div style="margin-top:12px" class="rec-card">
+          <div class="rec-row">
+            <div>
+              <strong id="rec-crop">मूंगफली</strong>
+              <div class="muted-small">अनुमानित पैदावार: <span id="rec-yield">850 kg/ha</span></div>
+            </div>
+            <div class="pill" id="rec-profit">लाभ संभावना: ₹ 32,000</div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:8px 0" />
+
+          <div>
+            <div class="muted-small">स्थिरता स्कोर</div>
+            <div style="display:flex;gap:8px;margin-top:6px;align-items:center">
+              <div style="flex:1;height:12px;background:rgba(255,255,255,0.04);border-radius:6px;overflow:hidden">
+                <div id="sustain-bar" style="width:72%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));"></div>
+              </div>
+              <div class="muted-small">72%</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn btn-primary" id="view-plan">क्रॉप प्लान डाउनलोड</button>
+            <button class="btn btn-ghost" id="save-reco">सुझाव सहेजें</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card note">
+        <strong>कैसे काम करता है (संक्षेप)</strong>
+        <p class="muted-small" style="margin:6px 0 0 0">
+          सिस्टम मौसम, मिट्टी डेटा और पिछले रोटेशन को देखते हुए उपयुक्त फसल सुझाता है — prototype में backend जोड़ कर वास्तविकता बढ़ाई जा सकती है।
+        </p>
+      </div>
+    </section>
+
+    <!-- RIGHT: Sidebar -->
+    <aside class="sidebar">
+      <div class="card">
+        <h4 style="margin:0 0 8px 0">फ़ोटो से रोग पहचान</h4>
+        <div class="upload-box">
+          <img src="" id="img-preview" alt="" class="preview" style="display:none" />
+          <div id="upload-area">
+            <div class="muted-small">पत्ता/फसल की फोटो अपलोड करें</div>
+            <input id="image-input" type="file" accept="image/*" style="margin-top:8px" />
+            <div class="small">इंफ़ॉर्मल सुझाव के लिये फोन कैमरा से स्पष्ट फोटो लें</div>
+          </div>
+          <div id="disease-result" style="display:none;margin-top:8px;text-align:left;width:100%">
+            <div class="muted-small">रोग अनुमान: <strong id="disease-name">Bacterial blight</strong></div>
+            <div class="small">सुझाव: प्रभावित पत्ते हटाएँ, उपयुक्त फफूंदनाशी इस्तेमाल करें (विशेषज्ञ से पुष्टि करें)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="loader" id="live-loader" style="display:none"></div>
+            <div>
+              <div style="font-weight:700">लोकल मौसम</div>
+              <div class="status" id="weather-txt">—</div>
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-ghost" id="refresh-weather">Refresh</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4 style="margin:0 0 8px 0">Quick Actions</h4>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn btn-ghost">फसल इतिहास देखें</button>
+          <button class="btn btn-ghost">मंडी कीमतें</button>
+          <button class="btn btn-ghost">Export CSV</button>
+        </div>
+      </div>
+
+    </aside>
+
+    <footer>
+      Prototype • AI Crop Advisor — Smart India Hackathon demo • © 2025
+    </footer>
+  </div>
+
+  <script>
+    // Simple JS to make prototype interactive (mock)
+    (function(){
+      const connBadge = document.getElementById('conn-status');
+      const recBox = document.getElementById('recommendation');
+      const getRecoBtn = document.getElementById('get-reco');
+      const clearBtn = document.getElementById('clear-form');
+      const viewPlan = document.getElementById('view-plan');
+      const saveReco = document.getElementById('save-reco');
+      const imageInput = document.getElementById('image-input');
+      const imgPreview = document.getElementById('img-preview');
+      const diseaseBlock = document.getElementById('disease-result');
+      const weatherTxt = document.getElementById('weather-txt');
+      const liveLoader = document.getElementById('live-loader');
+
+      // fake connectivity detect (navigator.onLine used)
+      function updateConn(){
+        if(navigator.onLine){
+          connBadge.textContent = 'ऑनलाइन';
+          connBadge.style.background='linear-gradient(90deg,var(--accent),var(--accent-2))';
+          connBadge.style.color='#012018';
+        } else {
+          connBadge.textContent = 'ऑफ़लाइन';
+          connBadge.style.background='';
+          connBadge.style.color='';
+        }
+      }
+      window.addEventListener('online', updateConn);
+      window.addEventListener('offline', updateConn);
+      updateConn();
+
+      // language toggle (demo)
+      document.getElementById('lang-en').addEventListener('click', ()=>{ alert('Switch to English — integrate i18n in next step'); });
+      document.getElementById('lang-hi').addEventListener('click', ()=>{ alert('हिन्दी चुना गया'); });
+
+      // mock "get recommendation" behaviour
+      getRecoBtn.addEventListener('click', async ()=>{
+        // basic validation
+        const name = document.getElementById('farm-name').value.trim();
+        const area = document.getElementById('area').value;
+        if(!name || !area){
+          alert('कृपया खेत का नाम और क्षेत्र भरें।');
+          return;
+        }
+
+        // show loader in weather panel
+        liveLoader.style.display = 'inline-block';
+        weatherTxt.textContent = 'डेटा लोड हो रहा है...';
+
+        // simulate API calls (to backend + ML microservice)
+        await new Promise(r => setTimeout(r, 1200)); // simulate network
+
+        // update weather (mock)
+        liveLoader.style.display = 'none';
+        weatherTxt.textContent = 'Sunny, 29°C • हल्की हवाएँ';
+
+        // show a mock recommendation
+        document.getElementById('rec-crop').textContent = 'मूंगफली (Peanut)';
+        document.getElementById('rec-yield').textContent = '850 kg/ha';
+        document.getElementById('rec-profit').textContent = 'लाभ संभावना: ₹ 32,000';
+        document.getElementById('sustain-bar').style.width = '72%';
+
+        recBox.style.display = 'block';
+        recBox.scrollIntoView({behavior:'smooth', block:'center'});
+      });
+
+      clearBtn.addEventListener('click', ()=>{
+        document.getElementById('farm-name').value='';
+        document.getElementById('area').value='';
+        document.getElementById('soil-ph').value='';
+        document.getElementById('history').value='';
+        document.getElementById('notes').value='';
+      });
+
+      // image preview + mock disease detection
+      imageInput.addEventListener('change', (ev)=>{
+        const file = ev.target.files[0];
+        if(!file) return;
+        const url = URL.createObjectURL(file);
+        imgPreview.src = url;
+        imgPreview.style.display = 'block';
+        diseaseBlock.style.display = 'none';
+
+        // mock inference delay
+        setTimeout(()=>{
+          diseaseBlock.style.display = 'block';
+          document.getElementById('disease-name').textContent = 'कभी-कभी का रोग (Mock: Leaf spot)';
+        }, 900);
+      });
+
+      // quick actions
+      viewPlan.addEventListener('click', ()=>{
+        // prepare a simple downloadable text (demo)
+        const content = `Crop Plan for ${document.getElementById('farm-name').value || 'Farm'}\nRecommended crop: ${document.getElementById('rec-crop').textContent}\nYield: ${document.getElementById('rec-yield').textContent}\nProfit estimate: ${document.getElementById('rec-profit').textContent}\n(Generated by AI Crop Advisor prototype)`;
+        const blob = new Blob([content], {type:'text/plain'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'crop-plan.txt';
+        a.click();
+      });
+
+      saveReco.addEventListener('click', ()=>{
+        alert('सुझाव सहेजा गया (स्थानीय mock). बैकएंड से जोड़ने पर persist होगा).');
+      });
+
+      // voice button (demo stub)
+      document.getElementById('voice-btn').addEventListener('click', ()=>{
+        alert('वॉइस इनपुट प्रारंभ (यह एक डेमो स्टब है). मोबाइल पर Web Speech API या server-side STT जोड़ें।');
+      });
+
+      // refresh weather
+      document.getElementById('refresh-weather').addEventListener('click', async ()=>{
+        liveLoader.style.display = 'inline-block';
+        weatherTxt.textContent = 'अपडेट कर रहे हैं...';
+        await new Promise(r => setTimeout(r,800));
+        liveLoader.style.display = 'none';
+        weatherTxt.textContent = 'Cloudy, 27°C • संभव है हल्की बारिश';
+      });
+
+    })();
+  </script src="app.js"></script>
+</body>
+</html>
